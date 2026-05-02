@@ -1,0 +1,68 @@
+import React, { useRef, useEffect } from "react";
+import MessagesHeader from "./MessagesHeader";
+import { connect } from "react-redux";
+import Message from "./Message";
+import DateSeparator from "./DateSeparator";
+
+const convertDateToHumanReadable = (date, format) => {
+  const map = {
+    mm: date.getMonth() + 1,
+    dd: date.getDate(),
+    yy: date.getFullYear().toString().slice(-2),
+    yyyy: date.getFullYear(),
+  };
+  return format.replace(/mm|dd|yy|yyy/gi, (matched) => map[matched]);
+};
+
+const Messages = ({ chosenChatDetails, messages }) => {
+  const bottomRef = useRef();
+
+  useEffect(() => {
+    if (bottomRef.current) {
+      bottomRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages]);
+
+  return (
+    <div style={{
+      flex: 1, overflowY: "auto",
+      display: "flex", flexDirection: "column",
+    }}
+    className="hover-scrollbar"
+    >
+      <MessagesHeader name={chosenChatDetails?.name} />
+      <div style={{ flex: 1 }}>
+        {messages.map((message, index) => {
+          const sameAuthor =
+            index > 0 &&
+            messages[index].author._id === messages[index - 1].author._id;
+          const sameDay =
+            index > 0 &&
+            convertDateToHumanReadable(new Date(message.date), "dd/mm/yy") ===
+              convertDateToHumanReadable(new Date(messages[index - 1].date), "dd/mm/yy");
+
+          return (
+            <div key={message._id}>
+              {(!sameDay || index === 0) && (
+                <DateSeparator
+                  date={convertDateToHumanReadable(new Date(message.date), "dd/mm/yyyy")}
+                />
+              )}
+              <Message
+                content={message.content}
+                username={message.author.username}
+                sameAuthor={sameAuthor}
+                date={convertDateToHumanReadable(new Date(message.date), "dd/mm/yy")}
+                sameDay={sameDay}
+              />
+            </div>
+          );
+        })}
+      </div>
+      <div ref={bottomRef} />
+    </div>
+  );
+};
+
+const mapStoreStateToProps = ({ chat }) => ({ ...chat });
+export default connect(mapStoreStateToProps)(Messages);
